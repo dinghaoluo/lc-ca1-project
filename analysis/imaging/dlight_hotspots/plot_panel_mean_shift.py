@@ -57,6 +57,7 @@ def main():
     ecdf(axes[0], example[1], '0.5', 'Other ACRs')
     axes[0].set_xlabel('dF/F change')
     axes[0].set_ylabel('Cumulative fraction of ACR-trials')
+    axes[0].legend(frameon=False)
     for _, row in table.iterrows():
         axes[1].plot([0, 1], [row.up, row.other], color='0.75', linewidth=0.7)
     axes[1].plot([0, 1], [table.up.median(), table.other.median()], color='k', marker='o', linewidth=2, label='Median')
