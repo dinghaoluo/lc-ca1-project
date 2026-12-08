@@ -25,6 +25,7 @@ from threadpoolctl import threadpool_limits
 
 import compare_ctrl_stim_dlight as comparison
 from amplitude_ctrl_stim import stim_amplitude
+from analyse_axon_response_vs_up import EXACT_P_NOTE, spearman_test
 from grid_response_test import classify_up, quantify_grid_response
 from up_fraction_ctrl_stim import N_DRAWS, N_SHUFFLE, SEED, SESSION_ROOT, stimulation_response
 
@@ -103,9 +104,9 @@ def correlation_line(table, label, animal=None, matched=True):
         changes = split_changes(table, up_half, amplitude_half, matched)
         if animal is not None:
             changes = changes.loc[changes.animal.eq(animal)]
-        test = spearmanr(changes.amplitude, changes.up_pct)
-        texts.append(f'split {number} rho={test.statistic:.3g}, p={test.pvalue:.3g}')
-        rhos.append(test.statistic)
+        rho, pvalue = spearman_test(changes.amplitude, changes.up_pct)
+        texts.append(f'split {number} rho={rho:.3g}, p={pvalue:.3g}')
+        rhos.append(rho)
     n_animals = f', n={changes.animal.nunique()} animals' if animal is None else ''
     return (f'{label}: {"; ".join(texts)}; mean rho={np.mean(rhos):.3g}; n={len(changes)} sessions'
             f'{n_animals}.')
@@ -128,7 +129,7 @@ def append_log(table, all_events):
         f'stim amplitudes and stim % Up match the saved tables in every session. '
         f'{", ".join(no_amplitude)} has no ctrl-Up ACR and drops out. The split removes the '
         f'coupling through shared stim events only; both changes still subtract ctrl values from '
-        f'the same ctrl trials.', '',
+        f'the same ctrl trials. {EXACT_P_NOTE}', '',
         correlation_line(table, 'All sessions'),
     ]
     lines += [correlation_line(table, animal, animal=animal)

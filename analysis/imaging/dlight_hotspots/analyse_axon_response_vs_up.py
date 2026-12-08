@@ -8,6 +8,7 @@ relate the stimulation response of the ACR-averaged corrected dLight to the dLig
 
 #%% imports
 import sys
+from math import factorial
 from pathlib import Path
 
 repo_root = Path(__file__).resolve().parents[3]
@@ -83,15 +84,28 @@ def session_row(row):
 
 
 #%% figure and report
+EXACT_P_NOTE = ('Where rho is 1, p is the exact permutation value 2/n! (n sessions, no ties), since '
+                'the t-approximation used by spearmanr breaks down there; all other p values are '
+                'that t-approximation.')
+
+
+def spearman_test(x, y):
+    test = spearmanr(x, y)
+    if np.isclose(abs(test.statistic), 1):
+        # of the n! pairings only the same and the reversed ranking reach |rho| = 1
+        assert x.is_unique and y.is_unique
+        return test.statistic, 2 / factorial(len(x))
+    return test.statistic, test.pvalue
+
+
 def spearman_text(table, x, y):
     finite = table.dropna(subset=[x, y])
-    test = spearmanr(finite[x], finite[y])
+    rho, pvalue = spearman_test(finite[x], finite[y])
     within = []
     for animal, group in finite.groupby('animal'):
-        result = spearmanr(group[x], group[y])
-        within.append(f'{animal} rho={result.statistic:.3g}, p={result.pvalue:.3g}, '
-                      f'n={len(group)}')
-    return (f'Spearman rho={test.statistic:.6g}, p={test.pvalue:.6g}; n={len(finite)} sessions, '
+        animal_rho, animal_p = spearman_test(group[x], group[y])
+        within.append(f'{animal} rho={animal_rho:.3g}, p={animal_p:.3g}, n={len(group)}')
+    return (f'Spearman rho={rho:.6g}, p={pvalue:.6g}; n={len(finite)} sessions, '
             f'n={finite.animal.nunique()} animals. Within animals: {"; ".join(within)}.')
 
 
@@ -133,7 +147,8 @@ def append_log(table):
         f'post-stimulation values from the window means. The response uses the windows of '
         f'analyse_field_vs_up_fraction.py on its -2 to 10 s axis: mean over [0, 1) s after the '
         f'longest stimulation of the session ends minus mean over [-1, 0) s before onset, per '
-        f'event, then the session median. Stimulation frames are NaN in the corrected traces.',
+        f'event, then the session median. Stimulation frames are NaN in the corrected traces. '
+        f'{EXACT_P_NOTE}',
     ]
     if len(excluded):
         lines.append(
