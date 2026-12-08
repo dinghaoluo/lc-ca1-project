@@ -106,7 +106,8 @@ def append_log(table, paired):
     low, median, high = np.percentile(ratios, [25, 50, 75])
     missing = table.loc[~table.rec_id.isin(paired.rec_id), 'rec_id']
     lines = [
-        '', '## 8 December 2026: overlap of ctrl and stim Up ACRs', '',
+        '', '## 8 December 2026: overlap of ctrl and stim Up ACRs after the session exclusion', '',
+        f'{comparison.EXCLUSION_NOTE} '
         f'I re-made the per-ACR dLight calls of up_fraction_ctrl_stim.py for the {len(table)} '
         f'sessions ({table.animal.nunique()} animals): stim Up on all stimulation events with its '
         f'mask and windows, ctrl Up on each of the {N_DRAWS} equal-number ctrl draws of '

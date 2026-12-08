@@ -39,6 +39,7 @@ CHANNELS    = ('Raw dLight', 'Red', 'Corrected dLight')
 #%% traces
 def example_sessions():
     amplitude = pd.read_csv(OUTPUT_ROOT / 'amplitude_ctrl_stim_dlight_up.csv')
+    amplitude = amplitude.loc[~amplitude.rec_id.isin(comparison.EXCLUDED_SESSIONS)]
     ranked = amplitude.loc[amplitude.channel.eq('dlight')] \
         .sort_values('n_paired_acr', ascending=False, kind='stable')
     # the sessions with the most dLight-defined Up ACRs, one per animal

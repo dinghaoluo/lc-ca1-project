@@ -27,6 +27,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
+from compare_ctrl_stim_dlight import EXCLUDED_SESSIONS
+
 OUTPUT_ROOT = pp.DLIGHT_HOTSPOTS_OUTPUT_ROOT
 FIGURE_ROOT = pp.DLIGHT_HOTSPOTS_FIGURE_ROOT
 
@@ -37,6 +39,8 @@ def panel_tables():
     amplitude = pd.read_csv(OUTPUT_ROOT / 'amplitude_ctrl_stim_split.csv')
     # the split-trial amplitudes keep the ctrl Up call and the ctrl estimate on separate trials
     amplitude = amplitude.loc[amplitude.group.eq('ctrl_up')]
+    fraction = fraction.loc[~fraction.rec_id.isin(EXCLUDED_SESSIONS)]
+    amplitude = amplitude.loc[~amplitude.rec_id.isin(EXCLUDED_SESSIONS)]
     panels = []
     for channel, label in (('dlight', 'dLight'), ('red', 'red')):
         table = fraction[['rec_id', 'animal', f'{channel}_ctrl_up_pct', f'{channel}_stim_up_pct']]

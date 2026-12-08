@@ -83,6 +83,7 @@ def star_code(pvalue):
 
 def main():
     fraction = pd.read_csv(OUT / 'up_fraction_ctrl_stim.csv')
+    fraction = fraction.loc[~fraction.rec_id.isin(amplitudes.comparison.EXCLUDED_SESSIONS)]
     rows = []
     for row in amplitudes.comparison.final_sessions().itertuples():
         rows.extend(session_summary(row))

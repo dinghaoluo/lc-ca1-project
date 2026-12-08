@@ -21,13 +21,11 @@ import project_paths as pp
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
 import compare_ctrl_stim_dlight as comparison
 from plot_panel_lc_stim_v2 import star_code
-from up_fraction_ctrl_stim import SESSION_ROOT
 
 OUTPUT_ROOT = pp.DLIGHT_HOTSPOTS_OUTPUT_ROOT
 FIGURE_ROOT = pp.DLIGHT_HOTSPOTS_FIGURE_ROOT
@@ -37,6 +35,8 @@ FIGURE_ROOT = pp.DLIGHT_HOTSPOTS_FIGURE_ROOT
 def load_panels():
     fraction = pd.read_csv(OUTPUT_ROOT / 'up_fraction_ctrl_stim.csv')
     amplitude = pd.read_csv(OUTPUT_ROOT / 'amplitude_ctrl_stim_dlight_up.csv')
+    fraction = fraction.loc[~fraction.rec_id.isin(comparison.EXCLUDED_SESSIONS)]
+    amplitude = amplitude.loc[~amplitude.rec_id.isin(comparison.EXCLUDED_SESSIONS)]
     up = fraction[['rec_id', 'animal', 'dlight_ctrl_up_pct', 'dlight_stim_up_pct']] \
         .rename(columns={'dlight_ctrl_up_pct': 'ctrl', 'dlight_stim_up_pct': 'stim'})
     dlight = amplitude.loc[amplitude.channel.eq('dlight'),
@@ -60,23 +60,16 @@ def make_figure(panels, path):
     plt.close(figure)
 
 
-#%% raw dLight check
-def regression_files():
-    names, has_original = set(), []
-    for row in comparison.final_sessions().itertuples():
-        folder = SESSION_ROOT / row.session
-        names.add(tuple(sorted(path.name for path in (folder / 'single_trial_regression').iterdir())))
-        with np.load(folder / f'{row.session}_raw_traces.npz') as raw:
-            has_original.append('original_dlight' in raw.files)
-    return names, has_original
-
-
-def append_log(panels, names, has_original):
+#%% report
+def append_log(panels):
+    up, dlight = panels[0][1], panels[1][1]
+    no_amplitude = up.loc[~up.rec_id.isin(dlight.rec_id), 'rec_id']
     lines = [
-        '', '## 8 December 2026: ctrl and stim panel v3 without the red channel', '',
-        'panel_lc_stim_v3.png keeps the dLight % Up and dLight amplitude panels of '
-        'panel_lc_stim_v2.png and drops the red amplitude panel. Both are read from the saved '
-        'tables (up_fraction_ctrl_stim.csv and amplitude_ctrl_stim_dlight_up.csv), not recomputed.',
+        '', '## 8 December 2026: ctrl and stim panel v3 after the session exclusion', '',
+        f'{comparison.EXCLUSION_NOTE} Both panels are re-plotted from the saved tables '
+        f'(up_fraction_ctrl_stim.csv and amplitude_ctrl_stim_dlight_up.csv), which are computed '
+        f'session by session, so dropping the row is the same as rerunning without it. '
+        f'{", ".join(no_amplitude)} has no ctrl-Up ACR and therefore no amplitude.',
         '',
     ]
     for label, panel in panels:
@@ -85,21 +78,7 @@ def append_log(panels, names, has_original):
                      f'{panel.stim.median():.6g}; two-sided Wilcoxon W={test.statistic:.9g}, '
                      f'p={test.pvalue:.12g}; n={len(panel)} sessions, '
                      f'n={panel.animal.nunique()} animals.')
-    lines += [
-        '',
-        f'For the supplementary regression figure I checked what single_trial_regression/ keeps. '
-        f'In all {len(has_original)} sessions it holds the same files: {", ".join(names)}. '
-        f'corrected_dlight_trace.npy is the regression output and dff_corrected_dlight.npy its '
-        f'dF/F; dlight_regressor_trace.npy is the trace of the fibre regressor mask that the '
-        f'regression takes as its green regressor; red_trace.npy and dff_red.npy are the red '
-        f'channel; regression_qc.npy is a per-grid table of fit r2 and coefficients. None of them '
-        f'is the uncorrected dLight of the ACRs. That trace (original_dlight, before the 0.2 x '
-        f'neuropil subtraction and the regression) is kept only one level up, in '
-        f'ctrl_stim_sessions/<session>/<session>_raw_traces.npz, where it is present in '
-        f'{sum(has_original)} of {len(has_original)} sessions. supp_red_regression.png was not '
-        f'made.',
-        '', 'Figure: figures/dlight_hotspots/panel_lc_stim_v3.png.', '',
-    ]
+    lines += ['', 'Figure: figures/dlight_hotspots/panel_lc_stim_v3.png.', '']
     with (OUTPUT_ROOT / 'PROGRESS.md').open('a', encoding='utf-8') as stream:
         stream.write('\n'.join(lines))
     print('\n'.join(lines), flush=True)
@@ -112,9 +91,7 @@ def main():
         raise FileExistsError(figure)
     panels = load_panels()
     make_figure(panels, figure)
-    names, has_original = regression_files()
-    assert len(names) == 1
-    append_log(panels, names.pop(), has_original)
+    append_log(panels)
 
 
 if __name__ == '__main__':

@@ -96,7 +96,8 @@ def append_log(table):
     test = wilcoxon(table.delay_s, alternative='two-sided')
     low, high = np.percentile(table.delay_s, [25, 75])
     lines = [
-        '', '## 8 December 2026: first-lick delay on stim trials', '',
+        '', '## 8 December 2026: first-lick delay on stim trials after the session exclusion', '',
+        f'{comparison.EXCLUSION_NOTE} '
         f'The trials are those of analyse_stim_first_lick.py for the {len(table)} sessions '
         f'({table.animal.nunique()} animals): a stim event belongs to the stimulation-method trial '
         f'holding its offset frame, ctrl trials are the saved ctrl trials, and trials with a '

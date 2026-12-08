@@ -41,6 +41,7 @@ EVENT_PATH = OUTPUT_ROOT / 'ctrl_stim_events.csv'
 if str(repo_root / 'utils') not in sys.path:
     sys.path.insert(0, str(repo_root / 'utils'))
 import behaviour_functions as bf
+from compare_ctrl_stim_dlight import EXCLUDED_SESSIONS
 SESSION_ROOT = OUTPUT_ROOT / 'ctrl_stim_sessions'
 
 
@@ -167,6 +168,7 @@ def main():
     inventory = inventory.loc[
         inventory['qualifies_ctrl_stim'].astype(bool)
         & inventory['session_lists'].eq('pathdLightLCOpto')
+        & ~inventory['session'].isin(EXCLUDED_SESSIONS)
     ].copy()
     events = pd.read_csv(EVENT_PATH)
     events = events.loc[events['qualifies_ctrl_stim'].astype(bool)].copy()

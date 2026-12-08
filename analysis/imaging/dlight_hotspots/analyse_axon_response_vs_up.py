@@ -118,7 +118,9 @@ def append_log(table):
     excluded = table.loc[table.axon_response.isna()]
     no_amplitude = table.loc[table.amplitude_change.isna(), 'rec_id']
     lines = [
-        '', '## 8 December 2026: axon-associated stimulation response against Up fraction', '',
+        '', '## 8 December 2026: axon-associated stimulation response against Up fraction after the '
+        'session exclusion', '',
+        f'{comparison.EXCLUSION_NOTE} '
         f'The ACRs are the axon-containing grids of each session. For each of the {len(table)} '
         f'sessions I averaged the corrected dLight fluorescence (corrected_dlight_trace.npy) over '
         f'the ACRs and took dF/F of that mean with percentile_dff_cpu, the function that made the '
@@ -153,7 +155,7 @@ def append_log(table):
         'With the saved per-ACR dF/F averaged instead, ACR-mean response against stim % Up: '
         + spearman_text(table, 'axon_response_mean_dff', 'stim_up_pct'),
         'For comparison, the whole-field response of 4 December gave rho=0.0422, p=0.796 '
-        'against stim % Up, n=40 sessions.',
+        'against stim % Up, n=40 sessions, before the exclusion.',
         '', 'Figure: figures/dlight_hotspots/axon_response_vs_up.png.',
         'Per-session results: outputs/da_hotspots/axon_response_vs_up.csv.', '',
     ]

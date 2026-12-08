@@ -92,6 +92,7 @@ def main():
     inventory = inventory.loc[
         inventory['qualifies_ctrl_stim'].astype(bool)
         & inventory['session_lists'].eq('pathdLightLCOpto')
+        & ~inventory['session'].isin(diag.EXCLUDED_SESSIONS)
     ].copy()
     events = pd.read_csv(diag.EVENT_PATH)
     ctrl_stim = pd.read_parquet(

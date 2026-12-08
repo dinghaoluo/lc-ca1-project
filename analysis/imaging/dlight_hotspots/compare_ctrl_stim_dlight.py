@@ -76,6 +76,13 @@ TRIAL_COLUMNS = [
     'null_threshold_90', 'null_threshold_95', 'null_threshold_99',
     'responding_90', 'responding_95', 'responding_99',
 ]
+# left out of every ctrl and stim analysis, here and wherever a saved per-session table is read
+EXCLUDED_SESSIONS = {
+    'A146i-20250912-01': 'its corrected baseline is negative in 151 of 168 ACRs, so its dF/F is '
+                         'sign-flipped',
+}
+EXCLUSION_NOTE = ' '.join(f'{session} is left out: {reason}.'
+                          for session, reason in EXCLUDED_SESSIONS.items())
 
 
 #%% movie masking and input tables
@@ -106,7 +113,7 @@ def final_sessions():
     ].copy()
     if len(selected) != 40:
         raise ValueError(f'expected 40 comparison-2 sessions, found {len(selected)}')
-    return selected
+    return selected.loc[~selected['session'].isin(EXCLUDED_SESSIONS)].copy()
 
 
 def load_events(recname):

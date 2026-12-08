@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 import project_paths as pp
+from compare_ctrl_stim_dlight import EXCLUDED_SESSIONS
 import sys as _sys
 _sys.modules['numpy._core'] = np.core
 _sys.modules['numpy._core.multiarray'] = np.core.multiarray
@@ -44,6 +45,7 @@ def session_response(recname, max_duration_s):
 #%% figure and report
 def main():
     table = pd.read_csv(OUT / 'up_fraction_ctrl_stim.csv')
+    table = table.loc[~table.rec_id.isin(EXCLUDED_SESSIONS)].copy()
     inventory = pd.read_csv(OUT / 'ctrl_stim_inventory.csv')
     inventory = inventory.set_index('session')
     responses = []
