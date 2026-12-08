@@ -126,9 +126,9 @@ def append_log(table):
         f'Averaging the saved per-ACR dF/F instead lets a few ACRs whose corrected baseline sits '
         f'near zero carry the mean: the largest ACR dF/F SD of a session is a median of '
         f'{ratio.median():.3g} times the median ACR SD (range {ratio.min():.3g} to '
-        f'{ratio.max():.3g}). percentile_dff_cpu also replaces frames beyond the mean + 5 SD of the '
-        f'trace it is given by interpolation, which on a single mean trace can cap the largest '
-        f'post-stimulation values. The response uses the windows of '
+        f'{ratio.max():.3g}). percentile_dff_cpu also sets frames beyond the mean + 5 SD of the '
+        f'trace it is given to NaN, which on a single mean trace can drop the largest '
+        f'post-stimulation values from the window means. The response uses the windows of '
         f'analyse_field_vs_up_fraction.py on its -2 to 10 s axis: mean over [0, 1) s after the '
         f'longest stimulation of the session ends minus mean over [-1, 0) s before onset, per '
         f'event, then the session median. Stimulation frames are NaN in the corrected traces.',
