@@ -40,7 +40,7 @@ def window_mean(values):
                      out=np.full(count.shape, np.nan), where=count > 0)
 
 
-def stimulation_response(traces, event_frames, frame_mask, response_start):
+def stimulation_test(traces, event_frames, frame_mask, response_start):
     aligned = align_trials(traces, event_frames)
     indices = np.asarray(event_frames)[:, None] + np.arange(-60, 120)
     inside = (indices >= 0) & (indices < traces.shape[1])
@@ -51,8 +51,9 @@ def stimulation_response(traces, event_frames, frame_mask, response_start):
     aligned[~keep] = np.nan
     baseline = aligned[:, :, 30:60]
     response = aligned[:, :, response_start:response_start + 30]
-    amplitude = np.nanmean(window_mean(response) - window_mean(baseline), axis=1)
-    effect_size = amplitude / pooled_std(baseline, response)
+    trial_amplitude = window_mean(response) - window_mean(baseline)
+    amplitude = np.nanmean(trial_amplitude, axis=1)
+    std = pooled_std(baseline, response)
 
     finite = np.isfinite(aligned)
     doubled = np.concatenate((np.where(finite, aligned, 0.0),
@@ -78,8 +79,15 @@ def stimulation_response(traces, event_frames, frame_mask, response_start):
             means.append(np.divide(total, count, out=np.full(total.shape, np.nan),
                                     where=count > 0))
         shuffled[:, start:stop] = np.nanmean(means[1] - means[0], axis=2)
-    up, _ = classify_up(amplitude, effect_size, shuffled, np.zeros(len(traces), dtype=bool))
-    return up, keep
+    return dict(keep=keep, trial_amplitude=trial_amplitude, amplitude=amplitude, pooled_std=std,
+                effect_size=amplitude / std, shuffle_amplitude=shuffled)
+
+
+def stimulation_response(traces, event_frames, frame_mask, response_start):
+    tested = stimulation_test(traces, event_frames, frame_mask, response_start)
+    up, _ = classify_up(tested['amplitude'], tested['effect_size'], tested['shuffle_amplitude'],
+                        np.zeros(len(traces), dtype=bool))
+    return up, tested['keep']
 
 
 #%% equal-count session summaries
