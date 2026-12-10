@@ -62,7 +62,7 @@ def pair_counts(a, b):
                 amplitude_rho=spearmanr(amplitude_a[finite], amplitude_b[finite])[0])
 
 
-def session_row(row):
+def split_counts(row):
     recname = row.session
     folder = SESSION_ROOT / recname
     labels = pd.read_parquet(folder / f'{recname}_per_acr_trial.parquet')
@@ -80,7 +80,7 @@ def session_row(row):
     n = len(stim_frames) // 2
     rng = np.random.RandomState(SEED)
     counts = []
-    for _ in range(N_SPLITS):
+    for split in range(N_SPLITS):
         ctrl, stim = rng.permutation(ctrl_frames), rng.permutation(stim_frames)
         calls = {}
         for number, first in ((1, 0), (2, n)):
@@ -88,13 +88,17 @@ def session_row(row):
                 traces, ctrl[first:first + n], n_shuffle=N_SHUFFLE, seed=SEED))
             calls[f'stim {number}'] = up_call(stimulation_test(
                 traces, stim[first:first + n], frame_mask, response_start))
-        counts += [dict(pair=pair, **pair_counts(calls[a], calls[b])) for pair, a, b in PAIRS]
-    counts = pd.DataFrame(counts)
+        counts += [dict(split=split, pair=pair, **pair_counts(calls[a], calls[b]))
+                   for pair, a, b in PAIRS]
+    return pd.DataFrame(counts), len(grids), len(stim_frames)
 
-    result = dict(rec_id=recname, animal=row.animal, n_acr=len(grids),
-                  n_stim_events=len(stim_frames), n_per_set=n)
+
+def session_row(row):
+    counts, n_acr, n_stim = split_counts(row)
+    result = dict(rec_id=row.session, animal=row.animal, n_acr=n_acr,
+                  n_stim_events=n_stim, n_per_set=n_stim // 2)
     for pair, split in counts.groupby('pair'):
-        expected = split.n_up_a * split.n_up_b / len(grids)
+        expected = split.n_up_a * split.n_up_b / n_acr
         result[f'{pair}_splits_with_up_a'] = int((split.n_up_a > 0).sum())
         result[f'{pair}_up_in_b'] = (split.both / split.n_up_a.where(split.n_up_a > 0)).mean()
         result[f'{pair}_other_in_b'] = (split.other_up / split.n_other_a).mean()
