@@ -291,17 +291,21 @@ def extract_and_regress(recname, row, events, behaviour, movie_mask, output_path
     )
 
 
-def percentile_dff_cpu(trace):
-    finite = np.isfinite(trace)
-    filled = np.where(finite, trace, np.inf)
+def percentile_baseline(trace):
+    filled = np.where(np.isfinite(trace), trace, np.inf)
     half_window = 9000 // 2
-    baseline = np.vstack([
+    return np.vstack([
         pd.Series(np.pad(row, (half_window, half_window), mode='reflect'))
         .rolling(9000, center=True, min_periods=1)
         .quantile(0.2)
         .to_numpy()[half_window:half_window + trace.shape[1]]
         for row in filled
     ])
+
+
+def percentile_dff_cpu(trace):
+    finite = np.isfinite(trace)
+    baseline = percentile_baseline(trace)
     dff = (trace - baseline) / (baseline + 1e-8)
     dff[~finite] = np.nan
     threshold = np.nanmean(dff) + 5 * np.nanstd(dff)
