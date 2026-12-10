@@ -129,6 +129,12 @@ def load_events(recname):
     return events
 
 
+def ctrl_onsets(labels):
+    # two ctrl trials can share a run-onset frame; each alignment counts once
+    ctrl = labels.loc[labels['condition'].eq('ctrl'), 'onset_frame']
+    return ctrl.drop_duplicates().to_numpy(dtype=int)
+
+
 def load_behaviour(row):
     txt_path = Path(row['behaviour_path'])
     behaviour = bf.process_behavioural_data_imaging(txt_path)
@@ -322,6 +328,13 @@ def percentile_dff_cpu(trace):
     )
     smoothed[masked] = np.nan
     return smoothed.astype(np.float32)
+
+
+def valid_acr_mask(corrected, ctrl_frames, stim_frames):
+    # a baseline at or below zero reverses the sign of dF/F, so an ACR of a stimulation session is
+    # valid only if its baseline stays above zero at every run onset and stimulation onset
+    onsets = np.union1d(ctrl_frames, stim_frames).astype(int)
+    return (percentile_baseline(corrected)[:, onsets] > 0).all(axis=1)
 
 
 #%% windows and measures

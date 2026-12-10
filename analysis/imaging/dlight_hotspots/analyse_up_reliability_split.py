@@ -62,14 +62,17 @@ def pair_counts(a, b):
                 amplitude_rho=spearmanr(amplitude_a[finite], amplitude_b[finite])[0])
 
 
-def split_counts(row):
+def split_counts(row, ctrl_frames=None, keep=None):
     recname = row.session
     folder = SESSION_ROOT / recname
     labels = pd.read_parquet(folder / f'{recname}_per_acr_trial.parquet')
     coords = labels[['grid_y', 'grid_x']].drop_duplicates().to_numpy(dtype=int)
     grids = coords[:, 0] * comparison.GRID_N + coords[:, 1]
-    ctrl_frames = labels.loc[labels.condition.eq('ctrl'), ['trial_index', 'onset_frame']] \
-        .drop_duplicates().onset_frame.to_numpy(dtype=int)
+    if keep is not None:
+        grids = grids[keep]
+    if ctrl_frames is None:
+        ctrl_frames = labels.loc[labels.condition.eq('ctrl'), ['trial_index', 'onset_frame']] \
+            .drop_duplicates().onset_frame.to_numpy(dtype=int)
     events = comparison.load_events(recname)
     stim_frames = events.onset_frame.to_numpy(dtype=int)
     response_start = 60 + int(round(row.max_stim_duration_s * comparison.SAMP_FREQ)) + 1

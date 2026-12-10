@@ -64,14 +64,17 @@ def set_up_pct(split, n_acr):
     return 100 * (split.n_up_a + split.n_up_b).mean() / (2 * n_acr)
 
 
-def ctrl_snr(row):
+def ctrl_snr(row, ctrl_frames=None, keep=None):
     recname = row.session
     folder = SESSION_ROOT / recname
     labels = pd.read_parquet(folder / f'{recname}_per_acr_trial.parquet')
     coords = labels[['grid_y', 'grid_x']].drop_duplicates().to_numpy(dtype=int)
     grids = coords[:, 0] * comparison.GRID_N + coords[:, 1]
-    ctrl_frames = labels.loc[labels.condition.eq('ctrl'), ['trial_index', 'onset_frame']] \
-        .drop_duplicates().onset_frame.to_numpy(dtype=int)
+    if keep is not None:
+        grids = grids[keep]
+    if ctrl_frames is None:
+        ctrl_frames = labels.loc[labels.condition.eq('ctrl'), ['trial_index', 'onset_frame']] \
+            .drop_duplicates().onset_frame.to_numpy(dtype=int)
     traces = np.load(folder / 'single_trial_regression' / 'dff_corrected_dlight.npy', mmap_mode='r')
     traces = np.asarray(traces).reshape(comparison.GRID_N ** 2, -1)[grids]
     trial_amplitude = trial_amplitudes(keep_aligned_trials(align_trials(traces, ctrl_frames))[0])[0]
