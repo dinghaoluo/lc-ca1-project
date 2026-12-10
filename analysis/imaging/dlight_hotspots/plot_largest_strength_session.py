@@ -58,17 +58,21 @@ def session_inputs(row):
 
 
 #%% strength per ACR
-def acr_strength(row):
-    _, ctrl, events, traces = session_inputs(row)
+def acr_changes(traces, ctrl, events, max_duration_s):
     stim_frames = events.onset_frame.to_numpy(dtype=int)
     # the 40 ctrl draws of analyse_strength_vs_spatial.py, 20 from each ctrl half
     rng = np.random.RandomState(SEED)
     halves = np.array_split(rng.permutation(ctrl.onset_frame.drop_duplicates().to_numpy(dtype=int)), 2)
     draws = [half[rng.choice(len(half), len(stim_frames), replace=False)]
              for half in halves for _ in range(N_DRAWS)]
-    strength = np.array([event_response(trace, stim_frames, row.max_stim_duration_s)
-                         - np.mean([event_response(trace, frames, 0) for frames in draws])
-                         for trace in traces])
+    return np.array([event_response(trace, stim_frames, max_duration_s)
+                     - np.mean([event_response(trace, frames, 0) for frames in draws])
+                     for trace in traces])
+
+
+def acr_strength(row):
+    _, ctrl, events, traces = session_inputs(row)
+    strength = acr_changes(traces, ctrl, events, row.max_stim_duration_s)
     return np.nanmedian(strength), int(np.isfinite(strength).sum())
 
 
