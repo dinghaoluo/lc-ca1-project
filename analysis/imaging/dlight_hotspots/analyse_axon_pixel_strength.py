@@ -108,8 +108,8 @@ def regress(row, path, folder):
 
 #%% dF/F and responses
 def dff_without_filter(trace):
-    # percentile_dff_cpu without its 5 SD step: there the limit is set over all ACRs and sits far
-    # above their values, while for one pooled trace it would blank the stimulation response
+    # percentile_dff_cpu without its 5 SD step, whose limit is set over all ACRs; on one pooled trace
+    # the limit would come from the trace itself (check_axon_pixel_dff_filter.py measures the change)
     baseline = comparison.percentile_baseline(trace)
     finite = np.isfinite(trace)
     dff = np.where(finite, (trace - baseline) / (baseline + 1e-8), 0.0)
@@ -205,8 +205,8 @@ def append_log(table):
         'second version of it. Red regression as for the ACRs (dLight minus 0.2 x neuropil, a fit '
         'per trial segment on the surround dLight and the red trace; surround and neuropil are the '
         'unions of the per-cell masks), dF/F with the same rolling 20th percentile and 1-frame '
-        'Gaussian but without the 5 SD outlier step, which on one pooled trace would blank the '
-        'stimulation response. A session\'s trace counts only if its baseline is above zero at '
+        'Gaussian but without the 5 SD outlier step (what it changes on a pooled trace is in a '
+        'later entry). A session\'s trace counts only if its baseline is above zero at '
         'every unique ctrl onset and stimulation onset. Strength is the stim response minus the '
         'ctrl response, each the 1 s from the first frame after the longest inclusive mask minus '
         '[-1, 0) s, from stimulation and run onsets.', '',
